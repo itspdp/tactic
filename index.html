@@ -80,6 +80,30 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
 .sw button{width:44px;height:44px;padding:0;border-radius:50%;background:var(--c);border:3px solid transparent}
 .sw button.on{border-color:var(--on);border-radius:14px}
 #nameIn{letter-spacing:0;text-transform:none;font-size:1.1rem}
+#game{max-width:460px}
+.top{flex-wrap:wrap}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modes button{height:auto;padding:12px 16px;border-radius:24px;text-align:left;display:flex;flex-direction:column;gap:2px;background:var(--sch);color:var(--on)}
+.modes button b{font-size:1rem}
+.modes button span{font-size:.78rem;opacity:.75;font-weight:500}
+.modes button.on{background:var(--p);color:var(--onp)}
+#board.g-chaos{grid-template-columns:repeat(6,1fr);gap:6px}
+#board.g-chaos .c,#board.g-ultimate .c{border-radius:28%}
+#board.g-ultimate{gap:10px}
+.sb{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;border-radius:24px;background:var(--sch);transition:background .3s,outline-color .3s}
+.sb.act{background:color-mix(in srgb,var(--p) 26%,var(--sch));outline:3px solid var(--p);outline-offset:-1px}
+.sb.win{outline:3px solid var(--p);outline-offset:-1px}
+.sb .c{background:var(--sc)}
+.sb .big{position:absolute;inset:0;border-radius:inherit;display:grid;place-items:center;background:color-mix(in srgb,var(--mc,var(--mute)) 34%,var(--sc));pointer-events:none}
+.sb .big .m{width:62%}
+.sb .big b{font-size:2rem;color:var(--mute)}
+.sb .big.new{animation:pop .5s var(--sp)}
+.sb .big.new .m *{animation:dr .4s ease-out both}
+#hint{font-size:.9rem}
+.how{border-radius:24px;padding:14px 16px;background:var(--sch);transition:background .3s}
+.how.on{background:var(--pc);color:var(--onpc)}
+.how b{font-size:1.05rem}
+.how p{text-align:left;color:inherit;opacity:.88;margin-top:4px;font-size:.92rem;line-height:1.45}
 #msg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#322f35;color:#f5eff7;padding:14px 20px;border-radius:16px;max-width:90vw;z-index:10;animation:pop .4s var(--sp)}
 .cf{position:fixed;width:10px;height:10px;pointer-events:none;z-index:9}
 @keyframes in{from{opacity:0;transform:translateY(24px) scale(.94)}}
@@ -94,10 +118,16 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
 <body>
 
 <div class="card" id="home">
-  <div class="top"><span class="pill hide"><i class="live"></i><b id="online"></b></span><button class="pill" id="prof" aria-label="Customize name, colours and sound"><i class="dot" id="pd"></i><span id="pn"></span></button></div>
+  <div class="top"><span class="pill hide"><i class="live"></i><b id="online"></b></span><button class="pill" id="helpB">How to play</button><button class="pill" id="prof" aria-label="Customize name, colours and sound"><i class="dot" id="pd"></i><span id="pn"></span></button></div>
   <div class="shape"><i>X O</i></div>
   <h1>Tic Tac Toe</h1>
   <p>Play online or against the computer</p>
+  <div class="modes" id="modes">
+    <button data-g="classic"><b>Classic</b><span>3×3 · three in a row</span></button>
+    <button data-g="ultimate"><b>Ultimate</b><span>9 boards in one</span></button>
+    <button data-g="chaos"><b>Order &amp; Chaos</b><span>6×6 · make five</span></button>
+    <button data-g="misere"><b>Misère</b><span>three in a row loses</span></button>
+  </div>
   <button class="pri" id="quick">Play a random opponent</button>
   <button id="create">Create a private room</button>
   <div class="row"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Room code"><button id="joinBtn">Join room</button></div>
@@ -108,6 +138,7 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
 <div class="card hide" id="wait">
   <div class="shape sm"></div>
   <h1 id="waitT" style="font-size:1.8rem">Finding an opponent…</h1>
+  <p id="waitG"></p>
   <div id="codeBox" class="hide"><p>Share this code with your friend</p><br><div class="code" id="codeShow"></div><br><button id="copy" style="width:100%">Copy code</button></div>
   <div id="cpuAlt" class="hide"><p>No one around? Play the computer</p><br>
     <div class="grp"><button data-l="easy">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button></div></div>
@@ -121,7 +152,18 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
     <div class="chip" id="cOpp"><i class="dot" id="dOpp"></i><span id="nOpp"></span><em id="sOpp">0</em></div>
   </div>
   <div class="bw"><div id="board"></div><svg id="wl" viewBox="0 0 100 100"></svg></div>
+  <div class="grp hide" id="sym"><button data-s="X">Place X</button><button data-s="O">Place O</button></div>
+  <p id="hint"></p>
   <div class="row"><button class="pri hide" id="again">Play again</button><button id="exit">Leave</button></div>
+</div>
+
+<div class="card hide" id="help">
+  <h1 style="font-size:1.9rem">How to play</h1>
+  <div class="how" data-g="classic"><b>Classic</b><p>Take turns placing X and O on the 3×3 grid. The first player to get three in a row (across, down or diagonally) wins.</p></div>
+  <div class="how" data-g="ultimate"><b>Ultimate</b><p>The board is nine small boards. Win a small board to claim it, and claim three small boards in a row to win the game. The cell you pick inside a small board decides where your opponent must play next: pick the top-right cell and they play in the top-right board. If you are sent to a board that is already finished, you may play anywhere. Glowing boards show where you can play.</p></div>
+  <div class="how" data-g="chaos"><b>Order &amp; Chaos</b><p>A 6×6 grid, and on every turn you may place either an X or an O (choose with the buttons under the board). Order wins by making five of the same symbol in a row. Chaos wins by filling the board so that never happens. Order moves first, and the roles swap every round.</p></div>
+  <div class="how" data-g="misere"><b>Misère</b><p>Same board as Classic, but the rules are flipped: if you make three in a row, you lose. Force your opponent to complete a line. A full board with no line is a draw.</p></div>
+  <button class="pri" id="helpDone">Got it</button>
 </div>
 
 <div class="card hide" id="set">
@@ -146,11 +188,14 @@ import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.1
 import {getDatabase,ref,onValue,runTransaction,set,onDisconnect} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const $ = id => document.getElementById(id);
-const show = id => ["home","wait","game","set"].forEach(s => $(s).classList.toggle("hide", s !== id));
+const show = id => ["home","wait","game","set","help"].forEach(s => $(s).classList.toggle("hide", s !== id));
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-const EMPTY = "---------";
+const GN = {classic:"Classic", ultimate:"Ultimate", chaos:"Order & Chaos", misere:"Misère"};
+const HINT = {classic:"Get three in a row.", ultimate:"Win small boards. The cell you pick decides your opponent's next board.", misere:"Careful: three in a row makes you lose!"};
+const SIZE = {classic:9, ultimate:81, chaos:36, misere:9};
+const emptyOf = g => "-".repeat(SIZE[g]);
 const winnerOf = b => {
-  for (const [a,c,d] of LINES) if (b[a] !== "-" && b[a] === b[c] && b[a] === b[d]) return {w:b[a], line:[a,c,d]};
+  for (const [a,c,d] of LINES) if (b[a] !== "-" && b[a] !== "D" && b[a] === b[c] && b[a] === b[d]) return {w:b[a], by:b[a], line:[a,c,d]};
   return b.includes("-") ? null : {w:"draw", line:[]};
 };
 const empties = b => [...b].flatMap((c,i) => c === "-" ? [i] : []);
@@ -159,10 +204,33 @@ const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const X_SVG = '<svg class="m" viewBox="0 0 100 100"><path pathLength="1" d="M22 22L78 78"/><path pathLength="1" d="M78 22L22 78"/></svg>';
 const O_SVG = '<svg class="m" viewBox="0 0 100 100"><circle pathLength="1" cx="50" cy="50" r="30"/></svg>';
 
-let mode=null, level="medium", board=EMPTY, turn="X", me="X", over=false;
-let db, uid, dbReady, gameRef, unsub, code, priv=false, cpuRound=0, waitTimer;
-let score={me:0,opp:0}, drawn=EMPTY, lastOver=false;
+/* ---------- rules for every game mode ---------- */
+const W5 = [];
+for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) for (const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+  const er = r + 4*dr, ec = c + 4*dc;
+  if (er >= 0 && er < 6 && ec >= 0 && ec < 6) W5.push(Array.from({length:5}, (_,k) => (r+k*dr)*6 + c + k*dc));
+}
+const WI = Array.from({length:36}, (_,i) => W5.filter(w => w.includes(i)));
+const subs = b => Array.from({length:9}, (_,k) => { const r = winnerOf(b.slice(k*9,k*9+9)); return r ? (r.w === "draw" ? "D" : r.w) : "-"; }).join("");
+const nextBoard = (b,last,s = subs(b)) => last < 0 ? -1 : (s[last%9] === "-" ? last%9 : -1);
+function legalMove(g,b,last,i){
+  if (b[i] !== "-") return false;
+  if (g !== "ultimate") return true;
+  const s = subs(b), k = i/9|0, nb = nextBoard(b,last,s);
+  return s[k] === "-" && (nb < 0 || nb === k);
+}
+// result: null while playing, else {w: winning role, by: symbol of the key line, line: indices to strike through}
+function result(b,g,order){
+  if (g === "ultimate") return winnerOf(subs(b));
+  if (g === "chaos") {
+    for (const w of W5) { const s = b[w[0]]; if (s !== "-" && w.every(i => b[i] === s)) return {w:order, by:s, line:w}; }
+    return b.includes("-") ? null : {w:order === "X" ? "O" : "X", by:null, line:[]};
+  }
+  const r = winnerOf(b);
+  return g === "misere" && r && r.w !== "draw" ? {w:r.w === "X" ? "O" : "X", by:r.w, line:r.line} : r;
+}
 
+/* ---------- state ---------- */
 const MARKS = ["#7c5cff","#e91e63","#ff7043","#00a884","#1e88e5","#f9a825"];
 const ACC = [["Violet","#6750a4","#7d5260"],["Ocean","#0b6bcb","#00796b"],["Forest","#2e7d32","#8d6e00"],["Rose","#b4235d","#5b5bd6"],["Sunset","#c75b00","#9c27b0"],["Slate","#455a64","#7b5e57"]];
 const altOf = c => MARKS.find(x => x !== c);
@@ -170,7 +238,14 @@ const ls = {get:(k,d)=>{try{return localStorage.getItem(k) ?? d}catch{return d}}
 let name = ls.get("ttt.name","Player"+(10+Math.random()*90|0)), myColor = ls.get("ttt.mc",MARKS[0]);
 let tm = ls.get("ttt.md","auto"), acc = +ls.get("ttt.acc",0) || 0, sound = ls.get("ttt.snd","1") === "1";
 if (!ACC[acc]) acc = 0;
-let oppName = "Opponent", col = {X:myColor, O:altOf(myColor)}, begun = false, byeTimer = null, ac;
+let game = ls.get("ttt.g","classic"); if (!SIZE[game]) game = "classic";
+let mode=null, level="medium", board=emptyOf(game), turn="X", me="X", over=false, last=-1, chaosSym="X";
+let db, uid, dbReady, gameRef, unsub, code, priv=false, cpuRound=0, waitTimer, roundNo=0, orderRole="X";
+let score={me:0,opp:0}, drawn=board, drawnSubs="", lastOver=false;
+let oppName="Opponent", col={X:myColor, O:altOf(myColor)}, begun=false, byeTimer=null, ac;
+const symCol = c => game === "chaos" ? MARKS[c === "X" ? 0 : 2] : col[c];
+const res = b => result(b, game, orderRole);
+const setRound = n => { roundNo = n; orderRole = n % 2 ? "O" : "X"; };
 
 /* ---------- sound + theme ---------- */
 const S = {ui:[[520,0,.05]],tap:[[700,0,.07]],tap2:[[440,0,.07]],join:[[587,0,.1],[880,.1,.2]],win:[[523,0,.15],[659,.13,.15],[784,.26,.15],[1047,.39,.35]],lose:[[392,0,.2],[330,.2,.2],[262,.4,.4]],draw:[[440,0,.15],[440,.2,.3]],bye:[[330,0,.2],[220,.2,.35]]};
@@ -196,7 +271,7 @@ matchMedia("(prefers-color-scheme:dark)").addEventListener("change", applyTheme)
 
 function toast(t){ const m=$("msg"); m.textContent=t; m.classList.remove("hide"); clearTimeout(toast.t); toast.t=setTimeout(()=>m.classList.add("hide"),3500); }
 function err(e){ show("home"); toast(String(e.message||e).includes("configured") ? e.message : "Connection problem: "+(e.message||e)); }
-function resetRound(){ score={me:0,opp:0}; drawn=EMPTY; lastOver=false; begun=false; clearTimeout(byeTimer); byeTimer=null; }
+function resetRound(){ score={me:0,opp:0}; drawn=emptyOf(game); drawnSubs=""; lastOver=false; begun=false; clearTimeout(byeTimer); byeTimer=null; }
 
 function confetti(){
   if (calm) return;
@@ -211,25 +286,42 @@ function confetti(){
 
 /* ---------- drawing ---------- */
 function draw(){
-  const r = winnerOf(board), prev = drawn, was = lastOver;
-  drawn = board; over = !!r; lastOver = over;
-  const bd = $("board"); bd.innerHTML = "";
-  [...board].forEach((c,i) => {
-    const b = document.createElement("button");
-    b.className = "c " + c + (c !== "-" && prev[i] === "-" ? " new" : "") + (r && r.line.includes(i) ? " win" : "");
+  const r = res(board), prev = drawn, was = lastOver;
+  const sb = game === "ultimate" ? subs(board) : "", psb = drawnSubs;
+  drawn = board; drawnSubs = sb; over = !!r; lastOver = over;
+  const bd = $("board"); bd.innerHTML = ""; bd.className = "g-" + game;
+  const cell = i => {
+    const c = board[i], b = document.createElement("button");
+    b.className = "c" + (c !== "-" && prev[i] === "-" ? " new" : "") + (game !== "ultimate" && r && r.line.includes(i) ? " win" : "");
     b.innerHTML = c === "X" ? X_SVG : c === "O" ? O_SVG : "";
-    if (c !== "-") b.style.setProperty("--mc", col[c]);
+    if (c !== "-") b.style.setProperty("--mc", symCol(c));
     b.setAttribute("aria-label", "Cell " + (i+1) + (c === "-" ? ", empty" : ", " + c));
     b.onclick = () => click(i);
-    bd.append(b);
-  });
+    return b;
+  };
+  if (game === "ultimate") {
+    const nb = nextBoard(board,last,sb);
+    for (let k = 0; k < 9; k++) {
+      const d = document.createElement("div");
+      d.className = "sb" + (!r && sb[k] === "-" && (nb < 0 || nb === k) ? " act" : "") + (r && r.line.includes(k) ? " win" : "");
+      for (let c = 0; c < 9; c++) d.append(cell(k*9+c));
+      if (sb[k] !== "-") {
+        const o = document.createElement("div");
+        o.className = "big" + (psb[k] === sb[k] ? "" : " new");
+        o.innerHTML = sb[k] === "X" ? X_SVG : sb[k] === "O" ? O_SVG : "<b>–</b>";
+        if (sb[k] !== "D") o.style.setProperty("--mc", col[sb[k]]);
+        d.append(o);
+      }
+      bd.append(d);
+    }
+  } else for (let i = 0; i < board.length; i++) bd.append(cell(i));
   const fresh = [...board].filter((c,i) => c !== "-" && prev[i] === "-");
-  if (fresh.length && !r) sfx(fresh[0] === me ? "tap" : "tap2");
+  if (fresh.length && !r) sfx(turn !== me ? "tap" : "tap2");
   const wl = $("wl"); wl.innerHTML = "";
   if (r && r.line.length) {
     const R = bd.getBoundingClientRect();
     const pt = i => { const q = bd.children[i].getBoundingClientRect(); return [(q.left+q.width/2-R.left)/R.width*100, (q.top+q.height/2-R.top)/R.height*100]; };
-    const [a,z] = [pt(r.line[0]), pt(r.line[2])], lc = col[r.w];
+    const [a,z] = [pt(r.line[0]), pt(r.line[r.line.length-1])], lc = symCol(r.by);
     const ln = k => `<line class="${k}${was ? "" : " a"}" pathLength="1" x1="${a[0]}" y1="${a[1]}" x2="${z[0]}" y2="${z[1]}" stroke="${lc}"/>`;
     wl.innerHTML = ln("halo") + ln("ln");
   }
@@ -240,39 +332,45 @@ function draw(){
   }
 }
 function setStatus(extra){
-  const r = winnerOf(board), opp = me === "X" ? "O" : "X", who = oppName;
+  const r = res(board), opp = me === "X" ? "O" : "X", who = oppName, rl = game === "chaos" ? (me === orderRole ? "Order" : "Chaos") : "";
   let s, t, u;
   if (extra) { s="opp"; t=extra; u="Heading back to the lobby…"; }
   else if (r) {
     if (r.w === "draw") { s="draw"; t="It's a draw"; u="Nobody takes this round"; }
-    else if (r.w === me) { s="win"; t="You won!"; u="Three in a row"; }
-    else { s="lose"; t=who+" won"; u="Better luck next round"; }
-  } else if (turn === me) { s="me"; t="Your turn"; u="Place your "+me; }
+    else if (r.w === me) { s="win"; t="You won!"; u = game === "misere" ? who + " made three in a row" : game === "chaos" ? (rl === "Order" ? "Five in a row!" : "Order was stopped") : game === "ultimate" ? "Three boards in a row" : "Three in a row"; }
+    else { s="lose"; t=who+" won"; u = game === "misere" ? "You made three in a row" : game === "chaos" ? (rl === "Order" ? "Chaos filled the board" : "Order got five in a row") : "Better luck next round"; }
+  } else if (turn === me) { s="me"; t="Your turn"; u = game === "chaos" ? "You are " + rl + ": pick X or O" : game === "ultimate" ? "Play in a glowing board" : "Place your " + me; }
   else { s="opp"; t = mode === "cpu" ? "Computer is thinking…" : oppName + "'s turn"; u="Waiting for their move"; }
   const el = $("st");
-  if (el.dataset.k !== s+t) {
-    el.dataset.k = s+t; el.dataset.s = s; $("stT").textContent = t; $("stU").textContent = u;
+  if (el.dataset.k !== s+t+u) {
+    el.dataset.k = s+t+u; el.dataset.s = s; $("stT").textContent = t; $("stU").textContent = u;
     el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
   }
   $("nMe").textContent = name; $("nOpp").textContent = who;
-  $("dMe").textContent = me; $("dOpp").textContent = opp;
+  $("dMe").textContent = game === "chaos" ? (me === orderRole ? "Or" : "Ch") : me;
+  $("dOpp").textContent = game === "chaos" ? (opp === orderRole ? "Or" : "Ch") : opp;
   $("cMe").style.setProperty("--mc", col[me]); $("cOpp").style.setProperty("--mc", col[opp]);
   $("sMe").textContent = score.me; $("sOpp").textContent = score.opp;
   $("cMe").classList.toggle("on", !r && !extra && turn === me);
   $("cOpp").classList.toggle("on", !r && !extra && turn !== me);
+  $("hint").textContent = game === "chaos" ? (me === orderRole ? "Order: make five of the same symbol in a row." : "Chaos: stop Order from making five in a row.") : HINT[game];
+  $("sym").classList.toggle("hide", game !== "chaos");
+  document.querySelectorAll("#sym button").forEach(b => b.classList.toggle("on", b.dataset.s === chaosSym));
   $("again").classList.toggle("hide", !over || !!extra);
 }
+function play(i,sym){ board = put(board,i,sym); last = i; turn = turn === "X" ? "O" : "X"; draw(); setStatus(); }
 function click(i){
   if (mode === "cpu") {
-    if (over || turn !== me || board[i] !== "-") return;
-    board = put(board,i,"X"); turn = "O"; draw(); setStatus();
+    if (over || turn !== me || !legalMove(game,board,last,i)) return;
+    play(i, game === "chaos" ? chaosSym : me);
     if (!over) setTimeout(cpuMove, 550);
-  } else if (mode === "online") moveOnline(i);
+  } else if (mode === "online" && !over && turn === me) moveOnline(i);
 }
 
 /* ---------- computer ---------- */
+const rnd = a => a[Math.random()*a.length|0];
 function mm(b,p){
-  const r = winnerOf(b); if (r) return r.w === "O" ? 1 : r.w === "X" ? -1 : 0;
+  const r = res(b); if (r) return r.w === "O" ? 1 : r.w === "X" ? -1 : 0;
   let best = p === "O" ? -2 : 2;
   for (const i of empties(b)) {
     const s = mm(put(b,i,p), p === "O" ? "X" : "O");
@@ -280,11 +378,12 @@ function mm(b,p){
   }
   return best;
 }
-function pick(b,l){
-  const e = empties(b), rnd = a => a[Math.random()*a.length|0];
+function pick(b,l){ // classic + misere (computer is always O)
+  const e = empties(b);
   if (l === "easy") return rnd(e);
   if (l === "medium") {
-    const find = p => e.find(i => winnerOf(put(b,i,p))?.w === p);
+    if (game === "misere") { const safe = e.filter(i => res(put(b,i,"O"))?.w !== "X"); return rnd(safe.length ? safe : e); }
+    const find = p => e.find(i => res(put(b,i,p))?.w === p);
     const w = find("O"); if (w !== undefined) return w;
     const k = find("X"); if (k !== undefined) return k;
     return rnd(e);
@@ -293,11 +392,68 @@ function pick(b,l){
   for (const i of e) { const s = mm(put(b,i,"O"),"X"); if (s > best) { best = s; m = [i]; } else if (s === best) m.push(i); }
   return rnd(m);
 }
+// ultimate
+function legalU(b,lst){ const s = subs(b), nb = nextBoard(b,lst,s), m = []; for (let i = 0; i < 81; i++) if (b[i] === "-") { const k = i/9|0; if (s[k] === "-" && (nb < 0 || nb === k)) m.push(i); } return m; }
+const lineVal = (t,p,q,w) => { const a = t.filter(x => x === p).length, c = t.filter(x => x === q).length; return (c ? 0 : a*a*w) - (a ? 0 : c*c*w); };
+function evalU(b,p){
+  const s = subs(b), big = winnerOf(s), q = p === "X" ? "O" : "X";
+  if (big) return big.w === p ? 1e5 : big.w === "draw" ? 0 : -1e5;
+  let v = 0;
+  for (let k = 0; k < 9; k++) {
+    const w = k === 4 ? 3 : k % 2 ? 1 : 2;
+    if (s[k] === p) v += 60*w; else if (s[k] === q) v -= 60*w;
+    else if (s[k] === "-") { const sub = b.slice(k*9,k*9+9); for (const [a,c,d] of LINES) v += lineVal([sub[a],sub[c],sub[d]],p,q,3); }
+  }
+  for (const [a,c,d] of LINES) v += lineVal([s[a],s[c],s[d]],p,q,40);
+  return v;
+}
+function pickU(b,lst,l,p){
+  const m = legalU(b,lst), q = p === "X" ? "O" : "X";
+  if (l === "easy") return rnd(m);
+  let best = -Infinity, bm = [];
+  for (const i of m) {
+    const b1 = put(b,i,p); let v = evalU(b1,p);
+    if (l === "hard" && Math.abs(v) < 1e5) { const rs = legalU(b1,i); if (rs.length) v = Math.min(...rs.map(j => evalU(put(b1,j,q),p))); }
+    v += Math.random() * (l === "medium" ? 40 : 2);
+    if (v > best) { best = v; bm = [i]; } else if (v === best) bm.push(i);
+  }
+  return rnd(bm);
+}
+// order & chaos
+function cScore(b,i,s,isOrder){
+  let v = 0;
+  for (const w of WI[i]) {
+    let x = 0, o = 0;
+    for (const j of w) { if (j === i) continue; if (b[j] === "X") x++; else if (b[j] === "O") o++; }
+    const same = s === "X" ? x : o, diff = s === "X" ? o : x;
+    if (isOrder) { if (!diff) v += (same+1)**3 + (same === 4 ? 1000 : 0); else if (!same) v -= diff**3 * .5; }
+    else if (!diff) v -= (same+1)**3 + (same === 4 ? 1000 : 0);
+    else if (!same) v += diff**3 + (diff === 4 ? 1000 : 0);
+  }
+  return v;
+}
+const threat = b => W5.some(w => { let x = 0, o = 0; for (const j of w) { if (b[j] === "X") x++; else if (b[j] === "O") o++; } return (x === 4 && !o) || (o === 4 && !x); });
+function pickC(b,l,isOrder){
+  const e = empties(b);
+  if (l === "easy") return {i:rnd(e), sym:rnd(["X","O"])};
+  const cand = [];
+  for (const i of e) for (const sym of ["X","O"]) cand.push({i, sym, v:cScore(b,i,sym,isOrder) + Math.random()*(l === "medium" ? 25 : .5)});
+  cand.sort((a,c) => c.v - a.v);
+  if (l === "medium" && Math.random() < .35) return rnd(cand.slice(0,8));
+  if (l === "hard" && !isOrder) { const ok = cand.slice(0,14).find(m => !threat(put(b,m.i,m.sym))); if (ok) return ok; }
+  return cand[0];
+}
 function cpuMove(){
   if (mode !== "cpu" || over) return;
-  board = put(board, pick(board,level), "O"); turn = "X"; draw(); setStatus();
+  const cr = me === "X" ? "O" : "X";
+  const m = game === "chaos" ? pickC(board,level,cr === orderRole) : game === "ultimate" ? {i:pickU(board,last,level,cr)} : {i:pick(board,level)};
+  play(m.i, m.sym || cr);
 }
-function cpuReset(){ board = EMPTY; turn = cpuRound++ % 2 ? "O" : "X"; draw(); setStatus(); if (turn === "O") setTimeout(cpuMove,550); }
+function cpuReset(){
+  board = emptyOf(game); last = -1; drawn = board; setRound(cpuRound);
+  turn = cpuRound++ % 2 ? "O" : "X"; draw(); setStatus();
+  if (turn !== me) setTimeout(cpuMove,550);
+}
 function startCpu(l){ mode="cpu"; level=l; me="X"; oppName="Computer"; col={X:myColor,O:altOf(myColor)}; cpuRound=0; resetRound(); show("game"); cpuReset(); }
 
 /* ---------- online ---------- */
@@ -316,7 +472,7 @@ const genCode = () => Array.from({length:4}, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Ma
 async function host(){
   for (;;) {
     const c = genCode();
-    const r = await runTransaction(ref(db,"games/"+c), cur => cur ? undefined : {board:EMPTY, turn:"X", status:"waiting", X:uid, O:"", round:0, nX:name, cX:myColor});
+    const r = await runTransaction(ref(db,"games/"+c), cur => cur ? undefined : {game, board:emptyOf(game), last:-1, turn:"X", status:"waiting", X:uid, O:"", round:0, nX:name, cX:myColor});
     if (r.committed) return c;
   }
 }
@@ -338,11 +494,13 @@ function enter(c,role){
 }
 function render(g){
   if (!g) return leave("Room closed");
+  game = g.game || "classic";
   if (g.status === "waiting") {
     show("wait");
     $("codeBox").classList.toggle("hide", !priv);
     $("codeShow").innerHTML = [...code].map(c => "<b>"+c+"</b>").join("");
     $("waitT").textContent = priv ? "Waiting for your friend…" : "Finding an opponent…";
+    $("waitG").textContent = GN[game];
     return;
   }
   clearTimeout(waitTimer);
@@ -350,6 +508,8 @@ function render(g){
   oppName = g["n"+opp] || "Opponent";
   col[me] = myColor; col[opp] = g["c"+opp] && g["c"+opp] !== myColor ? g["c"+opp] : altOf(myColor);
   if (!begun) { begun = true; sfx("join"); }
+  setRound(g.round || 0); last = g.last ?? -1;
+  if (drawn.length !== g.board.length) drawn = emptyOf(game);
   show("game"); board = g.board; turn = g.turn; draw();
   const gone = g.left && g.left[opp];
   setStatus(gone && !over ? oppName + " left" : null);
@@ -359,10 +519,12 @@ function render(g){
   }
 }
 function moveOnline(i){
+  const sym = game === "chaos" ? chaosSym : me;
   runTransaction(gameRef, g => {
     if (!g) return g;
-    if (g.status !== "playing" || g.turn !== me || g.board[i] !== "-" || winnerOf(g.board)) return undefined;
-    g.board = put(g.board,i,me); g.turn = me === "X" ? "O" : "X"; return g;
+    const gm = g.game || "classic", n = g.round || 0;
+    if (g.status !== "playing" || g.turn !== me || !legalMove(gm,g.board,g.last ?? -1,i) || result(g.board,gm,n % 2 ? "O" : "X")) return undefined;
+    g.board = put(g.board,i,sym); g.last = i; g.turn = me === "X" ? "O" : "X"; return g;
   });
 }
 async function quick(){
@@ -371,7 +533,7 @@ async function quick(){
   try {
     for (let n = 0; n < 4; n++) {
       const mine = await host(); let found = null;
-      await runTransaction(ref(db,"lobby"), cur => {
+      await runTransaction(ref(db,"lobbies/"+game), cur => {
         found = null;
         if (cur && cur.uid !== uid && Date.now() - cur.t < 120000) { found = cur.code; return null; }
         return {code:mine, uid, t:Date.now()};
@@ -397,9 +559,9 @@ function leave(msg){
       return g.status === "waiting" || (g.left.X && g.left.O) ? null : g;
     }).catch(()=>{});
     onDisconnect(ref(db,`games/${c}/left/${m}`)).cancel();
-    runTransaction(ref(db,"lobby"), l => l && l.code === c ? null : l).catch(()=>{});
+    runTransaction(ref(db,"lobbies/"+game), l => l && l.code === c ? null : l).catch(()=>{});
   }
-  mode = null; code = null; show("home"); if (msg) toast(msg);
+  mode = null; code = null; paintModes(); show("home"); if (msg) toast(msg);
 }
 
 /* ---------- buttons ---------- */
@@ -418,12 +580,22 @@ $("again").onclick = () => {
   if (mode === "cpu") return cpuReset();
   runTransaction(gameRef, g => {
     if (!g) return g;
-    if (!winnerOf(g.board)) return undefined;
-    g.round = (g.round||0) + 1; g.board = EMPTY; g.turn = g.round % 2 ? "O" : "X"; return g;
+    const gm = g.game || "classic", n = g.round || 0;
+    if (!result(g.board,gm,n % 2 ? "O" : "X")) return undefined;
+    g.round = n + 1; g.board = emptyOf(gm); g.last = -1; g.turn = g.round % 2 ? "O" : "X"; return g;
   });
 };
 
-/* ---------- profile, theme, sound, presence ---------- */
+/* ---------- game picker, help, profile, theme, sound, presence ---------- */
+function paintModes(){
+  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.g === game));
+  document.querySelectorAll(".how").forEach(h => h.classList.toggle("on", h.dataset.g === game));
+}
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { game = b.dataset.g; ls.set("ttt.g", game); paintModes(); });
+$("helpB").onclick = () => { paintModes(); show("help"); };
+$("helpDone").onclick = () => show("home");
+document.querySelectorAll("#sym button").forEach(b => b.onclick = () => { chaosSym = b.dataset.s; setStatus(); });
+
 const cleanName = v => v.replace(/[<>]/g,"").trim().slice(0,12);
 function swatches(el, list, isOn, pick){
   el.innerHTML = "";
@@ -450,7 +622,7 @@ document.querySelectorAll("[data-md]").forEach(b => b.onclick = () => { tm = b.d
 $("sndOn").onclick = () => { sound = true; ls.set("ttt.snd","1"); fillSettings(); };
 $("sndOff").onclick = () => { sound = false; ls.set("ttt.snd","0"); fillSettings(); };
 document.addEventListener("click", e => { if (e.target.closest("button") && !e.target.closest(".c")) sfx("ui"); });
-ls.set("ttt.name", name); applyTheme(); paintProfile();
+ls.set("ttt.name", name); applyTheme(); paintProfile(); paintModes();
 
 const pid = Math.random().toString(36).slice(2,10);
 function presence(){
