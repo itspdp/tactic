@@ -3,84 +3,116 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6750a4">
 <title>Tic Tac Toe Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#e9f1ef;--card:#fff;--ink:#12302f;--mute:#547270;--pri:#0b6e6e;--onpri:#fff;--x:#0b6e6e;--o:#c26a00;--cell:#e2ecea;--line:#b8cecb}
-@media(prefers-color-scheme:dark){:root{--bg:#0d1716;--card:#16241f;--ink:#dcece9;--mute:#93b0ac;--pri:#5fd0c8;--onpri:#04302d;--x:#5fd0c8;--o:#ffb454;--cell:#213430;--line:#3a524d}}
+:root{color-scheme:light dark;--bg:#fef7ff;--on:#1d1b20;--mute:#49454f;--sc:#f3edf7;--sch:#ece6f0;--schh:#e6e0e9;--p:#6750a4;--onp:#fff;--pc:#eaddff;--onpc:#21005d;--sec:#e8def8;--onsec:#1d192b;--t:#7d5260;--tc:#ffd8e4;--ec:#f9dedc;--onec:#410e0b;--sp:cubic-bezier(.34,1.56,.64,1)}
+@media(prefers-color-scheme:dark){:root{--bg:#141218;--on:#e6e0e9;--mute:#cac4d0;--sc:#211f26;--sch:#2b2930;--schh:#36343b;--p:#d0bcff;--onp:#381e72;--pc:#4f378b;--onpc:#eaddff;--sec:#4a4458;--onsec:#e8def8;--t:#efb8c8;--tc:#633b48;--ec:#8c1d18;--onec:#f9dedc}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
-.card{width:100%;max-width:380px;background:var(--card);border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:12px}
-h1{margin:0;font-size:1.7rem;text-align:center}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--on);font-family:"Roboto Flex",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+.card{width:100%;max-width:400px;background:var(--sc);border-radius:40px;padding:24px;display:flex;flex-direction:column;gap:14px;animation:in .55s var(--sp)}
+h1{margin:0;font-size:2.6rem;line-height:1;font-weight:800;text-align:center;font-variation-settings:"opsz" 144,"wdth" 110}
 p{margin:0;color:var(--mute);text-align:center}
-button{font:inherit;font-weight:600;border:0;border-radius:100px;padding:14px 18px;background:var(--cell);color:var(--ink);cursor:pointer}
-button.pri{background:var(--pri);color:var(--onpri)}
-button:active{transform:scale(.97)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
-input{font:inherit;font-size:1.1rem;letter-spacing:.3em;text-transform:uppercase;text-align:center;padding:12px;border-radius:16px;border:2px solid var(--line);background:transparent;color:var(--ink);width:100%;min-width:0}
+button{font:inherit;font-weight:600;font-size:1rem;height:56px;border:0;border-radius:28px;padding:0 20px;background:var(--sec);color:var(--onsec);cursor:pointer;transition:border-radius .3s var(--sp),transform .3s var(--sp),filter .2s}
+button:hover{filter:brightness(.96)}
+button:active{border-radius:14px;transform:scale(.97)}
+button.pri{background:var(--p);color:var(--onp)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-transform:uppercase;text-align:center;height:56px;border:0;border-radius:28px;background:var(--sch);color:var(--on);width:100%;min-width:0}
 .row{display:flex;gap:8px}.row>*{flex:1}
+.grp{display:flex;gap:2px}.grp button{flex:1;border-radius:10px;padding:0 8px}
+.grp button:first-child{border-radius:28px 10px 10px 28px}.grp button:last-child{border-radius:10px 28px 28px 10px}
+.grp button:active{border-radius:28px}
 .hide{display:none!important}
-#board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.c{aspect-ratio:1;font-size:3rem;font-weight:800;border-radius:20px;padding:0}
-.c.X{color:var(--x)}.c.O{color:var(--o)}
-.c.win{outline:3px solid var(--pri)}
-#status{font-weight:700;text-align:center;min-height:1.5em;font-size:1.1rem}
-.code{font-size:2.4rem;font-weight:800;letter-spacing:.3em;text-align:center;color:var(--pri);padding-left:.3em}
-#msg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:100px;max-width:90vw;text-align:center}
+.shape{width:88px;height:88px;margin:0 auto;background:var(--pc);color:var(--onpc);display:grid;place-items:center;animation:morph 6s ease-in-out infinite alternate,spin 14s linear infinite}
+.shape i{font-style:normal;font-size:1.9rem;font-weight:800;animation:spin 14s linear infinite reverse}
+.shape.sm{width:64px;height:64px;background:var(--p)}
+.bw{position:relative}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.c{aspect-ratio:1;height:auto;border-radius:30px;background:var(--schh);padding:0;display:grid;place-items:center}
+.c:hover{border-radius:42%}
+.c:active{border-radius:50%;transform:scale(.92)}
+.c.new{animation:pop .45s var(--sp)}
+.c.win{animation:wob .6s var(--sp) .55s}
+.c.win.X{background:var(--pc)}.c.win.O{background:var(--tc)}
+.m{width:56%;overflow:visible}
+.m *{fill:none;stroke-width:13;stroke-linecap:round;stroke-dasharray:1}
+.X .m *{stroke:var(--p)}.O .m *{stroke:var(--t)}
+.new .m *{animation:dr .35s ease-out both}
+.new .m path+path{animation-delay:.15s}
+#wl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#wl line{stroke-linecap:round;fill:none;stroke-dasharray:1}
+#wl .halo{stroke-width:7;opacity:.22}#wl .ln{stroke-width:3}
+#wl line.a{animation:dr .6s .1s ease-out both}
+#st{border-radius:28px;padding:16px 20px;display:flex;flex-direction:column;gap:2px;transition:background .3s,color .3s}
+#st b{font-size:2rem;line-height:1.1;font-weight:800;font-variation-settings:"opsz" 96,"wdth" 112}
+#st span{opacity:.8}
+#st[data-s=me]{background:var(--pc);color:var(--onpc)}
+#st[data-s=opp]{background:var(--sch)}
+#st[data-s=win]{background:var(--p);color:var(--onp)}
+#st[data-s=lose]{background:var(--ec);color:var(--onec)}
+#st[data-s=draw]{background:var(--sec);color:var(--onsec)}
+#st.pop{animation:pop .5s var(--sp)}
+.chips{display:flex;gap:8px}
+.chip{flex:1;border-radius:20px;padding:10px 14px;background:var(--sch);display:flex;justify-content:space-between;align-items:center;font-weight:600;transition:background .3s,transform .3s var(--sp)}
+.chip.on{background:var(--pc);color:var(--onpc);transform:scale(1.04)}
+.chip em{font-style:normal;font-size:1.5rem;font-weight:800}
+.code{display:flex;gap:8px;justify-content:center}
+.code b{width:58px;height:72px;border-radius:22px;background:var(--pc);color:var(--onpc);display:grid;place-items:center;font-size:2.2rem;font-weight:800;animation:pop .5s var(--sp) both}
+.code b:nth-child(2){animation-delay:.08s}.code b:nth-child(3){animation-delay:.16s}.code b:nth-child(4){animation-delay:.24s}
+#msg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#322f35;color:#f5eff7;padding:14px 20px;border-radius:16px;max-width:90vw;z-index:10;animation:pop .4s var(--sp)}
+.cf{position:fixed;width:10px;height:10px;pointer-events:none;z-index:9}
+@keyframes in{from{opacity:0;transform:translateY(24px) scale(.94)}}
+@keyframes pop{from{opacity:.3;transform:scale(.6)}}
+@keyframes wob{50%{transform:scale(1.1)}}
+@keyframes dr{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes morph{0%{border-radius:50%}25%{border-radius:38% 62% 63% 37%/41% 44% 56% 59%}50%{border-radius:30%}75%{border-radius:62% 38% 40% 60%/55% 38% 62% 45%}100%{border-radius:50% 50% 24% 76%/60% 40% 60% 40%}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 
 <div class="card" id="home">
+  <div class="shape"><i>X O</i></div>
   <h1>Tic Tac Toe</h1>
   <p>Play online or against the computer</p>
   <button class="pri" id="quick">Play a random opponent</button>
   <button id="create">Create a private room</button>
-  <div class="row"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off"><button id="joinBtn">Join room</button></div>
-  <p>Play the computer</p>
-  <div class="row"><button data-l="easy">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button></div>
+  <div class="row"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Room code"><button id="joinBtn">Join room</button></div>
+  <p>Or play the computer</p>
+  <div class="grp"><button data-l="easy">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button></div>
 </div>
 
 <div class="card hide" id="wait">
-  <h1 id="waitT">Finding an opponent…</h1>
-  <div id="codeBox" class="hide"><p>Share this code with your friend</p><div class="code" id="codeShow"></div></div>
+  <div class="shape sm"></div>
+  <h1 id="waitT" style="font-size:1.8rem">Finding an opponent…</h1>
+  <div id="codeBox" class="hide"><p>Share this code with your friend</p><br><div class="code" id="codeShow"></div><br><button id="copy" style="width:100%">Copy code</button></div>
   <div id="cpuAlt" class="hide"><p>No one around? Play the computer</p><br>
-    <div class="row"><button data-l="easy">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button></div></div>
+    <div class="grp"><button data-l="easy">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button></div></div>
   <button id="cancel">Cancel</button>
 </div>
 
 <div class="card hide" id="game">
-  <div id="status"></div>
-  <div id="board"></div>
-  <div class="row"><button class="pri" id="again">Play again</button><button id="exit">Leave</button></div>
+  <div id="st" data-s="me"><b id="stT"></b><span id="stU"></span></div>
+  <div class="chips">
+    <div class="chip" id="cMe"><span id="nMe"></span><em id="sMe">0</em></div>
+    <div class="chip" id="cOpp"><span id="nOpp"></span><em id="sOpp">0</em></div>
+  </div>
+  <div class="bw"><div id="board"></div><svg id="wl" viewBox="0 0 100 100"></svg></div>
+  <div class="row"><button class="pri hide" id="again">Play again</button><button id="exit">Leave</button></div>
 </div>
 
 <div id="msg" class="hide"></div>
 
 <script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-analytics.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
-
-  // Your web app's Firebase configuration
-  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-  const firebaseConfig = {
-    apiKey: "AIzaSyDoi4R84Ch1TKXdXh48n1AjuR6n6nVYnxg",
-    authDomain: "opentacpdp.firebaseapp.com",
-    databaseURL: "https://opentacpdp-default-rtdb.firebaseio.com",
-    projectId: "opentacpdp",
-    storageBucket: "opentacpdp.firebasestorage.app",
-    messagingSenderId: "655143738274",
-    appId: "1:655143738274:web:65e18537fcc212ead8f0fb",
-    measurementId: "G-Q8DER7TQ1Q"
-  };
-
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-  const analytics = getAnalytics(app);
-</script>
-// ==============================================
+import firebaseConfig from "./firebase-config.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,onValue,runTransaction,set,onDisconnect} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const $ = id => document.getElementById(id);
 const show = id => ["home","wait","game"].forEach(s => $(s).classList.toggle("hide", s !== id));
@@ -92,37 +124,81 @@ const winnerOf = b => {
 };
 const empties = b => [...b].flatMap((c,i) => c === "-" ? [i] : []);
 const put = (b,i,p) => b.slice(0,i) + p + b.slice(i+1);
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const X_SVG = '<svg class="m" viewBox="0 0 100 100"><path pathLength="1" d="M22 22L78 78"/><path pathLength="1" d="M78 22L22 78"/></svg>';
+const O_SVG = '<svg class="m" viewBox="0 0 100 100"><circle pathLength="1" cx="50" cy="50" r="30"/></svg>';
 
 let mode=null, level="medium", board=EMPTY, turn="X", me="X", over=false;
 let db, uid, dbReady, gameRef, unsub, code, priv=false, cpuRound=0, waitTimer;
+let score={me:0,opp:0}, drawn=EMPTY, lastOver=false;
 
 function toast(t){ const m=$("msg"); m.textContent=t; m.classList.remove("hide"); clearTimeout(toast.t); toast.t=setTimeout(()=>m.classList.add("hide"),3500); }
 function err(e){ show("home"); toast(String(e.message||e).includes("configured") ? e.message : "Connection problem: "+(e.message||e)); }
+function resetRound(){ score={me:0,opp:0}; drawn=EMPTY; lastOver=false; }
+
+function confetti(){
+  if (calm) return;
+  const cols = ["--p","--t","--pc","--tc"];
+  for (let i = 0; i < 30; i++) {
+    const d = document.createElement("i"); d.className = "cf";
+    d.style.cssText = `left:${50+(Math.random()-.5)*20}%;top:35%;background:var(${cols[i%4]});border-radius:${i%3?"50%":"3px"}`;
+    document.body.append(d);
+    d.animate([{transform:"translate(0,0) rotate(0)",opacity:1},{transform:`translate(${(Math.random()-.5)*380}px,${Math.random()*320+100}px) rotate(${Math.random()*720}deg)`,opacity:0}],{duration:1400+Math.random()*700,easing:"cubic-bezier(.2,.7,.3,1)"}).onfinish = () => d.remove();
+  }
+}
 
 /* ---------- drawing ---------- */
 function draw(){
-  const r = winnerOf(board); over = !!r;
-  $("board").innerHTML = "";
+  const r = winnerOf(board), prev = drawn, was = lastOver;
+  drawn = board; over = !!r; lastOver = over;
+  const bd = $("board"); bd.innerHTML = "";
   [...board].forEach((c,i) => {
     const b = document.createElement("button");
-    b.className = "c " + c + (r && r.line.includes(i) ? " win" : "");
-    b.textContent = c === "-" ? "" : c;
-    b.setAttribute("aria-label", "Cell " + (i+1) + (c === "-" ? "" : ", " + c));
+    b.className = "c " + c + (c !== "-" && prev[i] === "-" ? " new" : "") + (r && r.line.includes(i) ? " win" : "");
+    b.innerHTML = c === "X" ? X_SVG : c === "O" ? O_SVG : "";
+    b.setAttribute("aria-label", "Cell " + (i+1) + (c === "-" ? ", empty" : ", " + c));
     b.onclick = () => click(i);
-    $("board").append(b);
+    bd.append(b);
   });
+  const wl = $("wl"); wl.innerHTML = "";
+  if (r && r.line.length) {
+    const R = bd.getBoundingClientRect();
+    const pt = i => { const q = bd.children[i].getBoundingClientRect(); return [(q.left+q.width/2-R.left)/R.width*100, (q.top+q.height/2-R.top)/R.height*100]; };
+    const [a,z] = [pt(r.line[0]), pt(r.line[2])], col = r.w === "X" ? "--p" : "--t";
+    const ln = k => `<line class="${k}${was ? "" : " a"}" pathLength="1" x1="${a[0]}" y1="${a[1]}" x2="${z[0]}" y2="${z[1]}" stroke="var(${col})"/>`;
+    wl.innerHTML = ln("halo") + ln("ln");
+  }
+  if (r && !was) {
+    if (r.w === me) { score.me++; setTimeout(confetti, 500); }
+    else if (r.w !== "draw") score.opp++;
+  }
 }
 function setStatus(extra){
-  const r = winnerOf(board); let t;
-  if (r) t = r.w === "draw" ? "It's a draw" : r.w === me ? "You won!" : "You lost";
-  else t = turn === me ? "Your turn (" + me + ")" : (mode === "cpu" ? "Computer is thinking…" : "Opponent's turn");
-  $("status").textContent = extra || t;
+  const r = winnerOf(board), opp = me === "X" ? "O" : "X", who = mode === "cpu" ? "Computer" : "Opponent";
+  let s, t, u;
+  if (extra) { s="opp"; t=extra; u="Leave to start a new game"; }
+  else if (r) {
+    if (r.w === "draw") { s="draw"; t="It's a draw"; u="Nobody takes this round"; }
+    else if (r.w === me) { s="win"; t="You won!"; u="Three in a row"; }
+    else { s="lose"; t=who+" won"; u="Better luck next round"; }
+  } else if (turn === me) { s="me"; t="Your turn"; u="Place your "+me; }
+  else { s="opp"; t = mode === "cpu" ? "Computer is thinking…" : "Opponent's turn"; u="Waiting for their move"; }
+  const el = $("st");
+  if (el.dataset.k !== s+t) {
+    el.dataset.k = s+t; el.dataset.s = s; $("stT").textContent = t; $("stU").textContent = u;
+    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  }
+  $("nMe").textContent = "You · " + me; $("nOpp").textContent = who + " · " + opp;
+  $("sMe").textContent = score.me; $("sOpp").textContent = score.opp;
+  $("cMe").classList.toggle("on", !r && !extra && turn === me);
+  $("cOpp").classList.toggle("on", !r && !extra && turn !== me);
+  $("again").classList.toggle("hide", !over || !!extra);
 }
 function click(i){
   if (mode === "cpu") {
     if (over || turn !== me || board[i] !== "-") return;
     board = put(board,i,"X"); turn = "O"; draw(); setStatus();
-    if (!over) setTimeout(cpuMove, 400);
+    if (!over) setTimeout(cpuMove, 550);
   } else if (mode === "online") moveOnline(i);
 }
 
@@ -153,8 +229,8 @@ function cpuMove(){
   if (mode !== "cpu" || over) return;
   board = put(board, pick(board,level), "O"); turn = "X"; draw(); setStatus();
 }
-function cpuReset(){ board = EMPTY; turn = cpuRound++ % 2 ? "O" : "X"; draw(); setStatus(); if (turn === "O") setTimeout(cpuMove,400); }
-function startCpu(l){ mode="cpu"; level=l; me="X"; cpuRound=0; show("game"); $("again").classList.remove("hide"); cpuReset(); }
+function cpuReset(){ board = EMPTY; turn = cpuRound++ % 2 ? "O" : "X"; draw(); setStatus(); if (turn === "O") setTimeout(cpuMove,550); }
+function startCpu(l){ mode="cpu"; level=l; me="X"; cpuRound=0; resetRound(); show("game"); cpuReset(); }
 
 /* ---------- online ---------- */
 function init(){
@@ -186,7 +262,7 @@ async function join(c){
   enter(c,"O"); return true;
 }
 function enter(c,role){
-  code = c; me = role; mode = "online"; gameRef = ref(db,"games/"+c);
+  code = c; me = role; mode = "online"; gameRef = ref(db,"games/"+c); resetRound();
   onDisconnect(ref(db,`games/${c}/left/${role}`)).set(true);
   unsub = onValue(gameRef, s => render(s.val()));
   clearTimeout(waitTimer); $("cpuAlt").classList.add("hide");
@@ -197,7 +273,7 @@ function render(g){
   if (g.status === "waiting") {
     show("wait");
     $("codeBox").classList.toggle("hide", !priv);
-    $("codeShow").textContent = code;
+    $("codeShow").innerHTML = [...code].map(c => "<b>"+c+"</b>").join("");
     $("waitT").textContent = priv ? "Waiting for your friend…" : "Finding an opponent…";
     return;
   }
@@ -205,7 +281,7 @@ function render(g){
   show("game"); board = g.board; turn = g.turn; draw();
   const gone = g.left && g.left[me === "X" ? "O" : "X"];
   setStatus(gone && !over ? "Opponent left" : null);
-  $("again").classList.toggle("hide", !!gone);
+  if (gone) $("again").classList.add("hide");
 }
 function moveOnline(i){
   runTransaction(gameRef, g => {
@@ -255,6 +331,7 @@ $("joinBtn").onclick = async () => {
   if (c.length !== 4) return toast("Enter the 4-letter code");
   try { await init(); priv = false; if (!(await join(c))) toast("Room not found or already full"); } catch(e) { err(e); }
 };
+$("copy").onclick = () => { navigator.clipboard?.writeText(code); toast("Code copied"); };
 document.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { if (mode === "online") leave(); startCpu(b.dataset.l); });
 $("cancel").onclick = () => leave();
 $("exit").onclick = () => leave();
