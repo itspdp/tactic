@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic Tac Toe Online</title>
+<style>
+:root{--bg:#e9f1ef;--card:#fff;--ink:#12302f;--mute:#547270;--pri:#0b6e6e;--onpri:#fff;--x:#0b6e6e;--o:#c26a00;--cell:#e2ecea;--line:#b8cecb}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1716;--card:#16241f;--ink:#dcece9;--mute:#93b0ac;--pri:#5fd0c8;--onpri:#04302d;--x:#5fd0c8;--o:#ffb454;--cell:#213430;--line:#3a524d}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+.card{width:100%;max-width:380px;background:var(--card);border-radius:28px;padding:24px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:1.7rem;text-align:center}
+p{margin:0;color:var(--mute);text-align:center}
+button{font:inherit;font-weight:600;border:0;border-radius:100px;padding:14px 18px;background:var(--cell);color:var(--ink);cursor:pointer}
+button.pri{background:var(--pri);color:var(--onpri)}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+input{font:inherit;font-size:1.1rem;letter-spacing:.3em;text-transform:uppercase;text-align:center;padding:12px;border-radius:16px;border:2px solid var(--line);background:transparent;color:var(--ink);width:100%;min-width:0}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.hide{display:none!important}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.c{aspect-ratio:1;font-size:3rem;font-weight:800;border-radius:20px;padding:0}
+.c.X{color:var(--x)}.c.O{color:var(--o)}
+.c.win{outline:3px solid var(--pri)}
+#status{font-weight:700;text-align:center;min-height:1.5em;font-size:1.1rem}
+.code{font-size:2.4rem;font-weight:800;letter-spacing:.3em;text-align:center;color:var(--pri);padding-left:.3em}
+#msg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:100px;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="card" id="home">
+  <h1>Tic Tac Toe</h1>
+  <p>Play online or against the computer</p>
+  <button class="pri" id="quick">Play a random opponent</button>
+  <button id="create">Create a private room</button>
+  <div class="row"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off"><button id="joinBtn">Join room</button></div>
+  <p>Play the computer</p>
+  <div class="row"><button data-l="easy">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button></div>
+</div>
+
+<div class="card hide" id="wait">
+  <h1 id="waitT">Finding an opponent…</h1>
+  <div id="codeBox" class="hide"><p>Share this code with your friend</p><div class="code" id="codeShow"></div></div>
+  <div id="cpuAlt" class="hide"><p>No one around? Play the computer</p><br>
+    <div class="row"><button data-l="easy">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button></div></div>
+  <button id="cancel">Cancel</button>
+</div>
+
+<div class="card hide" id="game">
+  <div id="status"></div>
+  <div id="board"></div>
+  <div class="row"><button class="pri" id="again">Play again</button><button id="exit">Leave</button></div>
+</div>
+
+<div id="msg" class="hide"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,onValue,runTransaction,set,onDisconnect} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// ===== 1. PASTE YOUR FIREBASE CONFIG HERE =====
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT",
+  appId: "YOUR_APP_ID"
+};
+// ==============================================
+
+const $ = id => document.getElementById(id);
+const show = id => ["home","wait","game"].forEach(s => $(s).classList.toggle("hide", s !== id));
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const EMPTY = "---------";
+const winnerOf = b => {
+  for (const [a,c,d] of LINES) if (b[a] !== "-" && b[a] === b[c] && b[a] === b[d]) return {w:b[a], line:[a,c,d]};
+  return b.includes("-") ? null : {w:"draw", line:[]};
+};
+const empties = b => [...b].flatMap((c,i) => c === "-" ? [i] : []);
+const put = (b,i,p) => b.slice(0,i) + p + b.slice(i+1);
+
+let mode=null, level="medium", board=EMPTY, turn="X", me="X", over=false;
+let db, uid, dbReady, gameRef, unsub, code, priv=false, cpuRound=0, waitTimer;
+
+function toast(t){ const m=$("msg"); m.textContent=t; m.classList.remove("hide"); clearTimeout(toast.t); toast.t=setTimeout(()=>m.classList.add("hide"),3500); }
+function err(e){ show("home"); toast(String(e.message||e).includes("configured") ? e.message : "Connection problem: "+(e.message||e)); }
+
+/* ---------- drawing ---------- */
+function draw(){
+  const r = winnerOf(board); over = !!r;
+  $("board").innerHTML = "";
+  [...board].forEach((c,i) => {
+    const b = document.createElement("button");
+    b.className = "c " + c + (r && r.line.includes(i) ? " win" : "");
+    b.textContent = c === "-" ? "" : c;
+    b.setAttribute("aria-label", "Cell " + (i+1) + (c === "-" ? "" : ", " + c));
+    b.onclick = () => click(i);
+    $("board").append(b);
+  });
+}
+function setStatus(extra){
+  const r = winnerOf(board); let t;
+  if (r) t = r.w === "draw" ? "It's a draw" : r.w === me ? "You won!" : "You lost";
+  else t = turn === me ? "Your turn (" + me + ")" : (mode === "cpu" ? "Computer is thinking…" : "Opponent's turn");
+  $("status").textContent = extra || t;
+}
+function click(i){
+  if (mode === "cpu") {
+    if (over || turn !== me || board[i] !== "-") return;
+    board = put(board,i,"X"); turn = "O"; draw(); setStatus();
+    if (!over) setTimeout(cpuMove, 400);
+  } else if (mode === "online") moveOnline(i);
+}
+
+/* ---------- computer ---------- */
+function mm(b,p){
+  const r = winnerOf(b); if (r) return r.w === "O" ? 1 : r.w === "X" ? -1 : 0;
+  let best = p === "O" ? -2 : 2;
+  for (const i of empties(b)) {
+    const s = mm(put(b,i,p), p === "O" ? "X" : "O");
+    best = p === "O" ? Math.max(best,s) : Math.min(best,s);
+  }
+  return best;
+}
+function pick(b,l){
+  const e = empties(b), rnd = a => a[Math.random()*a.length|0];
+  if (l === "easy") return rnd(e);
+  if (l === "medium") {
+    const find = p => e.find(i => winnerOf(put(b,i,p))?.w === p);
+    const w = find("O"); if (w !== undefined) return w;
+    const k = find("X"); if (k !== undefined) return k;
+    return rnd(e);
+  }
+  let best = -2, m = [];
+  for (const i of e) { const s = mm(put(b,i,"O"),"X"); if (s > best) { best = s; m = [i]; } else if (s === best) m.push(i); }
+  return rnd(m);
+}
+function cpuMove(){
+  if (mode !== "cpu" || over) return;
+  board = put(board, pick(board,level), "O"); turn = "X"; draw(); setStatus();
+}
+function cpuReset(){ board = EMPTY; turn = cpuRound++ % 2 ? "O" : "X"; draw(); setStatus(); if (turn === "O") setTimeout(cpuMove,400); }
+function startCpu(l){ mode="cpu"; level=l; me="X"; cpuRound=0; show("game"); $("again").classList.remove("hide"); cpuReset(); }
+
+/* ---------- online ---------- */
+function init(){
+  if (dbReady) return dbReady;
+  dbReady = (async () => {
+    if (firebaseConfig.apiKey.startsWith("YOUR")) throw new Error("Firebase is not configured yet. Computer mode still works.");
+    const app = initializeApp(firebaseConfig);
+    uid = (await signInAnonymously(getAuth(app))).user.uid;
+    db = getDatabase(app);
+  })().catch(e => { dbReady = null; throw e; });
+  return dbReady;
+}
+const genCode = () => Array.from({length:4}, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random()*24|0]).join("");
+
+async function host(){
+  for (;;) {
+    const c = genCode();
+    const r = await runTransaction(ref(db,"games/"+c), cur => cur ? undefined : {board:EMPTY, turn:"X", status:"waiting", X:uid, O:"", round:0});
+    if (r.committed) return c;
+  }
+}
+async function join(c){
+  const r = await runTransaction(ref(db,"games/"+c), g => {
+    if (!g) return g;
+    if (g.status === "waiting" && !g.O && g.X !== uid && !(g.left && g.left.X)) { g.O = uid; g.status = "playing"; return g; }
+    return undefined;
+  });
+  if (r.snapshot.val()?.O !== uid) return false;
+  enter(c,"O"); return true;
+}
+function enter(c,role){
+  code = c; me = role; mode = "online"; gameRef = ref(db,"games/"+c);
+  onDisconnect(ref(db,`games/${c}/left/${role}`)).set(true);
+  unsub = onValue(gameRef, s => render(s.val()));
+  clearTimeout(waitTimer); $("cpuAlt").classList.add("hide");
+  if (role === "X") waitTimer = setTimeout(() => $("cpuAlt").classList.remove("hide"), 8000);
+}
+function render(g){
+  if (!g) return leave("Room closed");
+  if (g.status === "waiting") {
+    show("wait");
+    $("codeBox").classList.toggle("hide", !priv);
+    $("codeShow").textContent = code;
+    $("waitT").textContent = priv ? "Waiting for your friend…" : "Finding an opponent…";
+    return;
+  }
+  clearTimeout(waitTimer);
+  show("game"); board = g.board; turn = g.turn; draw();
+  const gone = g.left && g.left[me === "X" ? "O" : "X"];
+  setStatus(gone && !over ? "Opponent left" : null);
+  $("again").classList.toggle("hide", !!gone);
+}
+function moveOnline(i){
+  runTransaction(gameRef, g => {
+    if (!g) return g;
+    if (g.status !== "playing" || g.turn !== me || g.board[i] !== "-" || winnerOf(g.board)) return undefined;
+    g.board = put(g.board,i,me); g.turn = me === "X" ? "O" : "X"; return g;
+  });
+}
+async function quick(){
+  try { await init(); } catch(e) { return err(e); }
+  priv = false;
+  try {
+    for (let n = 0; n < 4; n++) {
+      const mine = await host(); let found = null;
+      await runTransaction(ref(db,"lobby"), cur => {
+        found = null;
+        if (cur && cur.uid !== uid && Date.now() - cur.t < 120000) { found = cur.code; return null; }
+        return {code:mine, uid, t:Date.now()};
+      });
+      if (found) {
+        await set(ref(db,"games/"+mine), null);
+        if (await join(found)) return;
+        continue;
+      }
+      return enter(mine,"X");
+    }
+    toast("No match found, try again");
+  } catch(e) { err(e); }
+}
+function leave(msg){
+  clearTimeout(waitTimer);
+  if (unsub) { unsub(); unsub = null; }
+  if (mode === "online" && db && code) {
+    set(ref(db,`games/${code}/left/${me}`), true).catch(()=>{});
+    onDisconnect(ref(db,`games/${code}/left/${me}`)).cancel();
+    const c = code;
+    runTransaction(ref(db,"lobby"), l => l && l.code === c ? null : l).catch(()=>{});
+  }
+  mode = null; code = null; show("home"); if (msg) toast(msg);
+}
+
+/* ---------- buttons ---------- */
+$("quick").onclick = quick;
+$("create").onclick = async () => { try { await init(); priv = true; enter(await host(),"X"); } catch(e) { err(e); } };
+$("joinBtn").onclick = async () => {
+  const c = $("codeIn").value.trim().toUpperCase();
+  if (c.length !== 4) return toast("Enter the 4-letter code");
+  try { await init(); priv = false; if (!(await join(c))) toast("Room not found or already full"); } catch(e) { err(e); }
+};
+document.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { if (mode === "online") leave(); startCpu(b.dataset.l); });
+$("cancel").onclick = () => leave();
+$("exit").onclick = () => leave();
+$("again").onclick = () => {
+  if (mode === "cpu") return cpuReset();
+  runTransaction(gameRef, g => {
+    if (!g) return g;
+    if (!winnerOf(g.board)) return undefined;
+    g.round = (g.round||0) + 1; g.board = EMPTY; g.turn = g.round % 2 ? "O" : "X"; return g;
+  });
+};
+</script>
+</body>
+</html>
