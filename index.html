@@ -950,6 +950,8 @@ ls.set("ttt.name", name); applyTheme(); paintProfile(); paintModes();
 
 const pid = Math.random().toString(36).slice(2,10);
 const pill = (t,s) => { $("onT").textContent = t; $("online").dataset.s = s; };
+// modular Firebase SDK: DataSnapshot.size (numChildren() only exists in the old compat API)
+const cnt = s => typeof s.size === "number" ? s.size : (s.numChildren ? s.numChildren() : 0);
 const net = {conn:false, n:null, err:"", werr:"", t:Date.now()};
 function paintNet(){
   let t = "Connecting…", s = "";
@@ -960,9 +962,9 @@ function paintNet(){
   else if (net.n != null) t = "Reconnecting…";
   pill(t,s);
 }
-const countNow = () => get(ref(db,"presence")).then(s => { net.n = s.numChildren(); net.err = ""; paintNet(); }).catch(e => { net.err = String(e.message || e); paintNet(); });
+const countNow = () => get(ref(db,"presence")).then(s => { net.n = cnt(s); net.err = ""; paintNet(); }).catch(e => { net.err = String(e.message || e); paintNet(); });
 function presence(){
-  onValue(ref(db,"presence"), s => { net.n = s.numChildren(); net.err = ""; paintNet(); }, e => { console.warn("presence read", e); net.err = String(e.message || e); paintNet(); });
+  onValue(ref(db,"presence"), s => { net.n = cnt(s); net.err = ""; paintNet(); }, e => { console.warn("presence read", e); net.err = String(e.message || e); paintNet(); });
   onValue(ref(db,".info/connected"), s => {
     net.conn = !!s.val(); net.t = Date.now();
     if (net.conn) {
