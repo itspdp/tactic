@@ -17,7 +17,7 @@
 --p:color-mix(in srgb,var(--seed) 55%,#fff);--pc:color-mix(in srgb,var(--seed) 50%,#000);--onpc:color-mix(in srgb,var(--seed) 18%,#fff);--sec:color-mix(in srgb,var(--seed2) 38%,#111);--onsec:color-mix(in srgb,var(--seed2) 20%,#fff)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--on);font-family:"Roboto Flex","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(12px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{margin:0;min-height:100dvh;display:grid;place-items:start center;background:var(--bg);color:var(--on);font-family:"Roboto Flex","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(12px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none;touch-action:manipulation}
 main{width:100%;max-width:480px}
 .screen{display:flex;flex-direction:column;gap:12px;animation:in .5s var(--sp)}
 .card{background:var(--sc);border-radius:32px;padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -93,27 +93,30 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
 .chip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.on{background:var(--pc);color:var(--onpc);transform:scale(1.03)}
 .chip em{font-style:normal;font-size:1.5rem;font-weight:800}
-#st{position:relative;width:88%;margin-left:0;border-radius:28px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:margin-left .55s var(--sp),background .3s,color .3s}
+#st{position:relative;width:88%;margin-left:0;border-radius:28px;padding:7px 12px 7px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:margin-left .55s var(--sp),background .3s,color .3s}
 #st::before{content:"";position:absolute;top:-9px;left:calc(28% - 10px);width:20px;height:10px;background:inherit;clip-path:polygon(50% 0,0 100%,100% 100%);transition:left .55s var(--sp),opacity .3s}
 #st[data-s=opp]{margin-left:12%}
 #st[data-s=opp]::before{left:calc(72% - 10px)}
 #st[data-s=win],#st[data-s=lose],#st[data-s=draw]{margin-left:6%}
 #st[data-s=win]::before,#st[data-s=lose]::before,#st[data-s=draw]::before{opacity:0}
 #st .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
-#st b{font-size:1.5rem;line-height:1.1;font-weight:800;font-variation-settings:"opsz" 96,"wdth" 112}
-#st span{opacity:.8;font-size:.92rem}
+#st b{font-size:1.2rem;line-height:1.2;font-weight:800;font-variation-settings:"opsz" 96,"wdth" 112}
+#st span{display:none;opacity:.8;font-size:.92rem}
+#st[data-s=win] span,#st[data-s=lose] span,#st[data-s=draw] span{display:block}
+#st[data-s=win] b,#st[data-s=lose] b,#st[data-s=draw] b{font-size:1.5rem}
+#st[data-s=win],#st[data-s=lose],#st[data-s=draw]{padding:12px 18px 12px 22px}
 #st[data-s=me]{background:var(--pc);color:var(--onpc)}
 #st[data-s=opp]{background:var(--sch)}
 #st[data-s=win]{background:var(--p);color:var(--onp)}
 #st[data-s=lose]{background:var(--ec);color:var(--onec)}
 #st[data-s=draw]{background:var(--sec);color:var(--onsec)}
 #st.pop{animation:pop .5s var(--sp)}
-.tm{position:relative;width:56px;height:56px;flex:none;transition:opacity .3s}
+.tm{position:relative;width:42px;height:42px;flex:none;transition:opacity .3s}
 .tm svg{width:100%;height:100%;transform:rotate(-90deg)}
 .trk,.prg{fill:none;stroke:currentColor;stroke-width:4}
 .trk{opacity:.18}
 .prg{stroke-linecap:round;stroke-dasharray:113.1;transition:stroke-dashoffset .25s linear}
-.tm b{position:absolute;inset:0;display:grid;place-items:center;font-size:1.15rem;font-weight:800}
+.tm b{position:absolute;inset:0;display:grid;place-items:center;font-size:.95rem;font-weight:800}
 .tm.dim{opacity:.55}
 .tm.warn{color:var(--err);opacity:1;animation:beat .5s ease-in-out infinite alternate}
 .bw{position:relative}
@@ -134,7 +137,7 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
 #board.g-ultimate .c{border-radius:26%}
 #board.g-ultimate .m{width:62%}
 .sb{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;border-radius:18px;background:var(--sch);transition:background .3s}
-.sb.act{background:color-mix(in srgb,var(--p) 28%,var(--sch));outline:3px solid var(--p);outline-offset:-1px}
+.sb.go{background:color-mix(in srgb,var(--p) 28%,var(--sch));outline:3px solid var(--p);outline-offset:-1px}
 .sb.win{outline:3px solid var(--p);outline-offset:-1px}
 .sb .c{background:var(--sc)}
 .sb .big{position:absolute;inset:0;border-radius:inherit;display:grid;place-items:center;background:color-mix(in srgb,var(--mc,var(--mute)) 34%,var(--sc));pointer-events:none}
@@ -155,8 +158,8 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
 .sht{font-size:1.25rem;font-weight:800;padding:0 4px}
 .dlg{inset:0;margin:auto;height:fit-content;width:min(92vw,360px);border-radius:32px;padding:22px;animation:pop .4s var(--sp)}
 .dlg b{font-size:1.3rem}
-.pop{top:calc(env(safe-area-inset-top) + 60px);right:12px;width:min(86vw,320px);border-radius:28px;padding:18px;transform-origin:top right;animation:pop .4s var(--sp)}
-.pop b{font-size:1.1rem}
+.popc{top:calc(env(safe-area-inset-top) + 60px);right:12px;width:min(86vw,320px);border-radius:28px;padding:18px;transform-origin:top right;animation:pop .4s var(--sp)}
+.popc b{font-size:1.1rem}
 #msg{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#322f35;color:#f5eff7;padding:14px 20px;border-radius:16px;max-width:90vw;text-align:center;z-index:30;animation:pop .4s var(--sp)}
 .cf{position:fixed;width:10px;height:10px;pointer-events:none;z-index:25}
 @keyframes in{from{opacity:0;transform:translateY(24px) scale(.96)}}
@@ -176,7 +179,7 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
 
 <section id="home" class="screen">
   <div class="bar">
-    <span class="pill" id="online" data-s=""><i class="live"></i><b id="onT">Connecting…</b></span>
+    <button class="pill" id="online" data-s="" aria-label="Online players"><i class="live"></i><b id="onT">Connecting…</b></button>
     <button class="pill" id="by"><i data-ic="spark"></i><span id="byT">Made by Pranay</span></button>
   </div>
   <div class="card hero">
@@ -288,7 +291,7 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
     <p>A computer will take your place and your opponent will be told right away.</p>
     <div class="row"><button class="pri" id="stay">Stay</button><button id="leaveYes">Leave</button></div>
   </div>
-  <div class="sh pop hide" id="sh-credit">
+  <div class="sh popc hide" id="sh-credit">
     <b id="cr1"></b><p id="cr2"></p>
     <div class="row" id="crb"></div>
   </div>
@@ -300,7 +303,7 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
 import firebaseConfig from "./firebase-config.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getDatabase,ref,onValue,runTransaction,set,onDisconnect} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import {getDatabase,ref,onValue,runTransaction,set,onDisconnect,get} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const $ = id => document.getElementById(id);
 /* ---------- navigation (screens, overlays, Back key) ---------- */
@@ -448,7 +451,7 @@ function draw(){
     const nb = nextBoard(board,last,sb);
     for (let k = 0; k < 9; k++) {
       const d = document.createElement("div");
-      d.className = "sb" + (!r && sb[k] === "-" && (nb < 0 || nb === k) ? " act" : "") + (r && r.line.includes(k) ? " win" : "");
+      d.className = "sb" + (!r && sb[k] === "-" && (nb < 0 || nb === k) ? " go" : "") + (r && r.line.includes(k) ? " win" : "");
       for (let c = 0; c < 9; c++) d.append(cell(k*9+c));
       if (sb[k] !== "-") {
         const o = document.createElement("div");
@@ -947,26 +950,34 @@ ls.set("ttt.name", name); applyTheme(); paintProfile(); paintModes();
 
 const pid = Math.random().toString(36).slice(2,10);
 const pill = (t,s) => { $("onT").textContent = t; $("online").dataset.s = s; };
-const net = {conn:false, n:null, err:false, t:Date.now()};
+const net = {conn:false, n:null, err:"", werr:"", t:Date.now()};
 function paintNet(){
   let t = "Connecting…", s = "";
   if (net.err) { t = "Count unavailable"; s = "bad"; }
+  else if (net.werr) { t = net.n != null ? net.n + " online?" : "Online"; s = "bad"; }
   else if (net.conn) { t = net.n != null ? net.n + " online" : "Online"; s = "ok"; }
   else if (Date.now() - net.t > 8000) { t = "Offline"; s = "bad"; }
   else if (net.n != null) t = "Reconnecting…";
   pill(t,s);
 }
+const countNow = () => get(ref(db,"presence")).then(s => { net.n = s.numChildren(); net.err = ""; paintNet(); }).catch(e => { net.err = String(e.message || e); paintNet(); });
 function presence(){
-  onValue(ref(db,"presence"), s => { net.n = s.numChildren(); net.err = false; paintNet(); }, e => { console.warn("presence read", e); net.err = true; $("online").title = String(e.message || e); paintNet(); });
+  onValue(ref(db,"presence"), s => { net.n = s.numChildren(); net.err = ""; paintNet(); }, e => { console.warn("presence read", e); net.err = String(e.message || e); paintNet(); });
   onValue(ref(db,".info/connected"), s => {
     net.conn = !!s.val(); net.t = Date.now();
-    if (net.conn) { const r = ref(db,"presence/"+pid); onDisconnect(r).remove(); set(r,true).catch(e => console.warn("presence write", e)); }
+    if (net.conn) {
+      const r = ref(db,"presence/"+pid); onDisconnect(r).remove();
+      set(r,true).then(() => { net.werr = ""; countNow(); }).catch(e => { console.warn("presence write", e); net.werr = String(e.message || e); paintNet(); });
+    }
     paintNet();
   });
   setInterval(paintNet, 2000);
+  setInterval(() => { if (net.conn) countNow(); }, 15000);   // safety net next to the live listener
+  setTimeout(() => { if (net.n == null) countNow(); }, 4000);
 }
-init().then(presence).catch(e => { console.warn(e); $("online").title = String(e.message || e); pill(String(e.message).includes("configured") ? "Offline mode" : "Can't connect","bad"); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && db && net.conn) set(ref(db,"presence/"+pid), true).catch(()=>{}); });
+$("online").onclick = () => toast("Connected: " + (net.conn ? "yes" : "no") + " · players online: " + (net.n ?? "?") + (net.err ? " · read error: " + net.err : "") + (net.werr ? " · write error: " + net.werr : ""));
+init().then(presence).catch(e => { console.warn(e); pill(String(e.message).includes("configured") ? "Offline mode" : "Can't connect","bad"); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && db && net.conn) { set(ref(db,"presence/"+pid), true).catch(()=>{}); countNow(); } });
 
 </script>
 </body>
