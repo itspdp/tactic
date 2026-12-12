@@ -93,9 +93,14 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
 .chip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.on{background:var(--pc);color:var(--onpc);transform:scale(1.03)}
 .chip em{font-style:normal;font-size:1.5rem;font-weight:800}
-#st{border-radius:28px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:background .3s,color .3s}
+#st{position:relative;width:88%;margin-left:0;border-radius:28px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:margin-left .55s var(--sp),background .3s,color .3s}
+#st::before{content:"";position:absolute;top:-9px;left:calc(28% - 10px);width:20px;height:10px;background:inherit;clip-path:polygon(50% 0,0 100%,100% 100%);transition:left .55s var(--sp),opacity .3s}
+#st[data-s=opp]{margin-left:12%}
+#st[data-s=opp]::before{left:calc(72% - 10px)}
+#st[data-s=win],#st[data-s=lose],#st[data-s=draw]{margin-left:6%}
+#st[data-s=win]::before,#st[data-s=lose]::before,#st[data-s=draw]::before{opacity:0}
 #st .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
-#st b{font-size:1.7rem;line-height:1.1;font-weight:800;font-variation-settings:"opsz" 96,"wdth" 112}
+#st b{font-size:1.5rem;line-height:1.1;font-weight:800;font-variation-settings:"opsz" 96,"wdth" 112}
 #st span{opacity:.8;font-size:.92rem}
 #st[data-s=me]{background:var(--pc);color:var(--onpc)}
 #st[data-s=opp]{background:var(--sch)}
@@ -200,13 +205,18 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
   <div class="card center">
     <div class="shape big"><i data-ic="dice"></i></div>
     <h1 id="waitT" style="font-size:1.6rem">Finding an opponent…</h1>
+    <p id="waitS"></p>
     <div id="codeBox" class="hide">
       <p>Share this code with your friend</p><br>
       <div class="code notranslate" translate="no" id="codeShow"></div><br>
       <button id="copy" style="width:100%"><i data-ic="copy"></i>Copy code</button>
     </div>
   </div>
-  <button class="act hide" id="cpuAlt"><i class="ib" data-ic="robot"></i><span><b>No one around?</b><small>Play the computer instead</small></span><i data-ic="chev"></i></button>
+  <div class="card hide" id="sug">
+    <b style="font-size:1.1rem">Still searching…</b><p id="sugT" style="text-align:left"></p>
+    <button class="act" id="sugMode"><i class="ib" data-ic="g3"></i><span><b>Try a different game</b><small>Pick another mode and keep searching</small></span><i data-ic="chev"></i></button>
+    <button class="act" id="sugCpu"><i class="ib" data-ic="robot"></i><span><b>Play the computer</b><small>Easy, Medium or Hard</small></span><i data-ic="chev"></i></button>
+  </div>
 </section>
 
 <section id="game" class="screen hide">
@@ -259,6 +269,13 @@ input{font:inherit;font-size:1.3rem;font-weight:700;letter-spacing:.3em;text-tra
     <button class="act" data-l="easy"><i class="ib" data-ic="lv1"></i><span><b>Easy</b><small>Relaxed. It makes mistakes.</small></span></button>
     <button class="act" data-l="medium"><i class="ib" data-ic="lv2"></i><span><b>Medium</b><small>A fair fight.</small></span></button>
     <button class="act" data-l="hard"><i class="ib" data-ic="lv3"></i><span><b>Hard</b><small>Plays to win.</small></span></button>
+  </div>
+  <div class="sh sheet hide" id="sh-mode">
+    <b class="sht">Try a different game</b>
+    <button class="act" data-pg="classic"><i class="ib" data-ic="g3"></i><span><b>Classic</b><small>3×3 · three in a row</small></span></button>
+    <button class="act" data-pg="ultimate"><i class="ib" data-ic="g9"></i><span><b>Ultimate</b><small>9 boards in one</small></span></button>
+    <button class="act" data-pg="chaos"><i class="ib" data-ic="g6"></i><span><b>Order &amp; Chaos</b><small>6×6 · make five</small></span></button>
+    <button class="act" data-pg="misere"><i class="ib" data-ic="ban"></i><span><b>Misère</b><small>three in a row loses</small></span></button>
   </div>
   <div class="sh sheet hide" id="sh-friend">
     <b class="sht">Play with a friend</b>
@@ -665,12 +682,34 @@ async function join(c){
   if (r.snapshot.val()?.O !== uid) return false;
   enter(c,"O"); return true;
 }
+let connUnsub = null, wasOff = false;
+// re-arms the "left" flag on every (re)connect, clears it after a network blip, and restarts a random search
+function watchConn(){
+  if (connUnsub) connUnsub();
+  wasOff = false;
+  connUnsub = onValue(ref(db,".info/connected"), s => {
+    if (!s.val()) { wasOff = true; return; }
+    if (mode !== "online" || !code) return;
+    onDisconnect(ref(db,`games/${code}/left/${me}`)).set(true);
+    if (!wasOff) return;
+    wasOff = false;
+    if (scr === "wait" && !priv) { leave(null,true); toast("Reconnected. Searching again…"); quick(); return; }
+    runTransaction(gameRef, g => {
+      if (!g || g.bot === me) return g;
+      if (g.left && g.left[me]) { delete g.left[me]; if (!Object.keys(g.left).length) delete g.left; }
+      return g;
+    }).catch(()=>{});
+  });
+}
 function enter(c,role){
   code = c; me = role; mode = "online"; gameRef = ref(db,"games/"+c); resetRound();
-  onDisconnect(ref(db,`games/${c}/left/${role}`)).set(true);
+  watchConn();
   unsub = onValue(gameRef, s => render(s.val()));
-  clearTimeout(waitTimer); $("cpuAlt").classList.add("hide");
-  if (role === "X") waitTimer = setTimeout(() => $("cpuAlt").classList.remove("hide"), 8000);
+  clearTimeout(waitTimer); $("sug").classList.add("hide");
+  if (role === "X" && !priv) waitTimer = setTimeout(() => {
+    $("sugT").textContent = "No one is playing " + GN[game] + " right now. Try another game mode, or play the computer while you wait.";
+    $("sug").classList.remove("hide");
+  }, 10000);
 }
 function render(g){
   if (!g) return leave("Room closed");
@@ -681,6 +720,7 @@ function render(g){
     $("codeShow").innerHTML = [...code].map(c => "<b>"+c+"</b>").join("");
     $("waitT").textContent = priv ? "Waiting for your friend…" : "Finding an opponent…";
     $("waitG").innerHTML = svgOf(GI[game]) + "<span>" + GN[game] + "</span>";
+    $("waitS").textContent = priv ? "Share the code below. Your friend joins from “Play with a friend”." : "Only players who also picked " + GN[game] + " can match with you.";
     return;
   }
   clearTimeout(waitTimer);
@@ -727,7 +767,7 @@ async function quick(){
       const mine = await host(); let found = null;
       await runTransaction(ref(db,"lobbies/"+game), cur => {
         found = null;
-        if (cur && cur.uid !== uid && Date.now() - cur.t < 120000) { found = cur.code; return null; }
+        if (cur && cur.uid !== uid) { found = cur.code; return null; }
         return {code:mine, uid, t:Date.now()};
       });
       if (found) {
@@ -742,6 +782,7 @@ async function quick(){
 }
 function leave(msg, stay){
   clearTimeout(waitTimer); stopTimer();
+  if (connUnsub) { connUnsub(); connUnsub = null; }
   if (unsub) { unsub(); unsub = null; }
   if (mode === "online" && db && code) {
     const c = code, m = me;
@@ -786,7 +827,13 @@ paintIcons();
 $("quick").onclick = quick;
 $("friend").onclick = () => openOvl("friend");
 $("cpuB").onclick = () => openOvl("level");
-$("cpuAlt").onclick = () => openOvl("level");
+$("sugCpu").onclick = () => openOvl("level");
+$("sugMode").onclick = () => openOvl("mode");
+document.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => {
+  const g = b.dataset.pg; closeOvl();
+  game = myGame = g; ls.set("ttt.g", g); paintModes();
+  leave(null, true); toast("Searching for " + GN[g] + " players…"); quick();
+});
 $("scrim").onclick = closeOvl;
 $("create").onclick = async () => { try { await init(); priv = true; enter(await host(),"X"); } catch(e) { err(e); } };
 $("codeIn").oninput = e => { e.target.value = e.target.value.replace(/[^a-z]/gi,"").toUpperCase(); };
@@ -813,7 +860,10 @@ $("again").onclick = () => {
 document.querySelectorAll("#sym button").forEach(b => b.onclick = () => { chaosSym = b.dataset.s; setStatus(); });
 
 /* ---------- game picker + how-to guide (English / Hindi) ---------- */
-function paintModes(){ document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.g === game)); }
+function paintModes(){
+  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.g === game));
+  $("quick").querySelector("small").textContent = "Match with someone playing " + GN[game];
+}
 document.querySelectorAll("#modes button").forEach(b => b.onclick = () => { game = myGame = b.dataset.g; ls.set("ttt.g", game); paintModes(); });
 const HELP = {
   en: {
@@ -897,14 +947,26 @@ ls.set("ttt.name", name); applyTheme(); paintProfile(); paintModes();
 
 const pid = Math.random().toString(36).slice(2,10);
 const pill = (t,s) => { $("onT").textContent = t; $("online").dataset.s = s; };
-function presence(){
-  onValue(ref(db,".info/connected"), s => {
-    if (s.val()) { const r = ref(db,"presence/"+pid); onDisconnect(r).remove(); set(r,true).catch(e => console.warn("presence write", e)); }
-    else pill("Offline","bad");
-  });
-  onValue(ref(db,"presence"), s => pill(s.numChildren() + " online","ok"), e => { console.warn("presence read", e); pill("Count unavailable","bad"); });
+const net = {conn:false, n:null, err:false, t:Date.now()};
+function paintNet(){
+  let t = "Connecting…", s = "";
+  if (net.err) { t = "Count unavailable"; s = "bad"; }
+  else if (net.conn) { t = net.n != null ? net.n + " online" : "Online"; s = "ok"; }
+  else if (Date.now() - net.t > 8000) { t = "Offline"; s = "bad"; }
+  else if (net.n != null) t = "Reconnecting…";
+  pill(t,s);
 }
-init().then(presence).catch(e => pill(String(e.message).includes("configured") ? "Offline mode" : "Can't connect","bad"));
+function presence(){
+  onValue(ref(db,"presence"), s => { net.n = s.numChildren(); net.err = false; paintNet(); }, e => { console.warn("presence read", e); net.err = true; $("online").title = String(e.message || e); paintNet(); });
+  onValue(ref(db,".info/connected"), s => {
+    net.conn = !!s.val(); net.t = Date.now();
+    if (net.conn) { const r = ref(db,"presence/"+pid); onDisconnect(r).remove(); set(r,true).catch(e => console.warn("presence write", e)); }
+    paintNet();
+  });
+  setInterval(paintNet, 2000);
+}
+init().then(presence).catch(e => { console.warn(e); $("online").title = String(e.message || e); pill(String(e.message).includes("configured") ? "Offline mode" : "Can't connect","bad"); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && db && net.conn) set(ref(db,"presence/"+pid), true).catch(()=>{}); });
 
 </script>
 </body>
